@@ -1,0 +1,25 @@
+# Joins the SHARED ALB through the Ingress group "checkride" (no new load balancer).
+# Confirm the exact IngressClass, annotations, path/host and TLS settings with Infra
+# and adjust below before the first sync.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: checkride-app
+  annotations:
+    alb.ingress.kubernetes.io/group.name: checkride
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/healthcheck-path: /ready
+    alb.ingress.kubernetes.io/success-codes: "200"
+spec:
+  ingressClassName: alb
+  rules:
+    - http:
+        paths:
+          - path: /kritika-singh
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  name: http

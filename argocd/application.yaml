@@ -1,0 +1,26 @@
+# REFERENCE ONLY. Infra (Lavanya) registers this Application in the shared Argo CD.
+# Ask for: automated sync with prune + selfHeal (needed for the drift/self-heal demo).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kritika-singh
+  namespace: argocd
+spec:
+  project: kritika-singh                    # AppProject created by Infra
+  source:
+    repoURL: https://github.com/KritikaSingh-kaara/eks-checkride-kritika.git
+    targetRevision: main
+    path: k8s                               # Kustomize folder
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kritika-singh
+  syncPolicy:
+    automated:
+      prune: true        # remove resources deleted from Git
+      selfHeal: true     # revert manual changes (drift)
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: backend
+      jsonPointers:
+        - /spec/replicas  # backend replica count is owned by the HPA

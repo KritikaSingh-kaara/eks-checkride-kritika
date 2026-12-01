@@ -1,0 +1,93 @@
+# FRONTEND: receives user traffic from the shared ALB and calls the backend.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  labels:
+    app.kubernetes.io/name: frontend
+    app.kubernetes.io/component: frontend
+spec:
+  replicas: 2                  # fixed: the frontend only forwards requests
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: frontend
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0              # no extra Pod during updates: the namespace quota would reject it
+      maxUnavailable: 1        # replace Pods one at a time (others keep serving)
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: frontend
+        app.kubernetes.io/component: frontend
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: checkride-app          # replaced by Kustomize with the ECR image + tag
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: checkride-app-config
+          env:
+            - name: SERVICE_ROLE
+              value: frontend
+            - name: BACKEND_URL      # service communication via Kubernetes DNS
+              value: http://backend
+          resources:
+            # requests = reserved by the scheduler and the base for HPA %; limits = ceiling.
+            # Quota: 2 frontend + 4 backend Pods x 250m = 1.5 vCPU of 2 vCPU; maxSurge 0 keeps updates inside it.
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          startupProbe:              # time to start before liveness checks begin
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 2
+            failureThreshold: 15
+          readinessProbe:            # "can I take traffic?" -> Service / ALB membership
+            httpGet:
+              path: /ready
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:             # "am I stuck?" -> container restart
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+---
+# ClusterIP: internal only. Users arrive through the Ingress (shared ALB), not directly.
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: frontend
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

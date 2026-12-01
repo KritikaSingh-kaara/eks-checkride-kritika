@@ -1,0 +1,33 @@
+# Horizontal Pod Autoscaler for the BACKEND: adds Pods when average CPU > 60% of the CPU request.
+# desired = ceil(current replicas x current CPU% / 60%)
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: backend
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: backend
+  minReplicas: 2        # high availability at baseline
+  maxReplicas: 4        # 2 frontend + 4 backend = 6 x 250m = 1.5 vCPU, inside the 2 vCPU quota
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0     # react immediately to a spike
+      policies:
+        - type: Pods
+          value: 2
+          periodSeconds: 30             # add up to 2 Pods every 30 s
+    scaleDown:
+      stabilizationWindowSeconds: 120   # wait 2 min before removing Pods (avoids flapping)
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 60

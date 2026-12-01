@@ -1,0 +1,28 @@
+# Argo CD renders this folder with Kustomize.
+# GitHub Actions updates "newTag" after each image push (GitOps: Git = source of truth).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: kritika-singh
+
+resources:
+  - frontend.yaml
+  - backend.yaml
+  - ingress.yaml
+  - hpa.yaml
+
+configMapGenerator:
+  - name: checkride-app-config
+    envs:
+      - app-config.env
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: eks-checkride
+      participant: kritika-singh
+    includeSelectors: false
+
+images:
+  - name: checkride-app
+    newName: 783764579167.dkr.ecr.ap-south-1.amazonaws.com/checkride/kritika-singh
+    newTag: initial
