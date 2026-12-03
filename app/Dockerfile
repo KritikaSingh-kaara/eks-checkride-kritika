@@ -17,4 +17,5 @@ USER 10001
 EXPOSE 8080
 # --worker-tmp-dir /dev/shm lets the container run with a read-only root filesystem
 CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "2", "--threads", "2", \
+     "--keep-alive", "75", \
      "--worker-tmp-dir", "/dev/shm", "--access-logfile", "-", "app:app"]
