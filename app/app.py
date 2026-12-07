@@ -125,7 +125,7 @@ def index():
     if ROLE != "frontend":
         return info()
     backend = call_backend("/info")
-    return jsonify(message="Hello from Amazon EKS", app=APP_NAME, version=APP_VERSION,
+    return jsonify(message="Hello from Amazon EKS - demo", app=APP_NAME, version=APP_VERSION,
                    frontend_pod=POD, backend_pod=backend.get("pod"))
 
 
