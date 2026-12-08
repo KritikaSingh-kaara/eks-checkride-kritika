@@ -25,4 +25,4 @@ labels:
 images:
   - name: checkride-app
     newName: 783764579167.dkr.ecr.ap-south-1.amazonaws.com/checkride/kritika-singh
-    newTag: 1bba48b
+    newTag: 4916dfb
